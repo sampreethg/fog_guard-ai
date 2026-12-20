@@ -247,7 +247,7 @@ export default function ReplayDrawer({ record, onClose, onRecordUpdated }) {
                   alignItems: "flex-start",
                   gap: 8,
                   fontSize: 12,
-                  color: "#92400e",
+                  color: "var(--amber-text)",
                   background: "var(--amber-soft)",
                   border: "1px solid var(--amber-border)",
                   borderRadius: "var(--radius-sm)",
