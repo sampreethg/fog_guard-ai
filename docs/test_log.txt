@@ -1,0 +1,23 @@
+Command: python -m unittest discover -s tests -v
+Runtime: Python 3.12.0
+Exit Code: 0
+---
+test_all_fixture_cases (test_gate.TestEvaluateGateFixtures.test_all_fixture_cases) ... ok
+test_append_override_validates_schema_and_immutability (test_gate.TestEvaluateGateFixtures.test_append_override_validates_schema_and_immutability) ... ok
+test_decide_and_build_record_matches_schema_contract (test_gate.TestEvaluateGateFixtures.test_decide_and_build_record_matches_schema_contract) ... ok
+test_dispatcher_override_entry_append (test_gate.TestEvaluateGateFixtures.test_dispatcher_override_entry_append) ... ok
+test_cors_allowlist_echoes_matching_origin_only (test_handler.TestLambdaHandler.test_cors_allowlist_echoes_matching_origin_only) ... ok
+test_decision_conditional_check_race_returns_existing (test_handler.TestLambdaHandler.test_decision_conditional_check_race_returns_existing) ... ok
+test_decision_creates_record_and_s3_snapshot_and_deduplicates (test_handler.TestLambdaHandler.test_decision_creates_record_and_s3_snapshot_and_deduplicates) ... ok
+test_decision_invalid_json_preserves_origin_cors_and_rejects_non_object (test_handler.TestLambdaHandler.test_decision_invalid_json_preserves_origin_cors_and_rejects_non_object) ... ok
+test_decision_rejects_unsafe_idempotency_key_before_writes (test_handler.TestLambdaHandler.test_decision_rejects_unsafe_idempotency_key_before_writes) ... ok
+test_get_decision_returns_record_or_error (test_handler.TestLambdaHandler.test_get_decision_returns_record_or_error) ... ok
+test_internal_tracking_fields_not_leaked_in_api_responses (test_handler.TestLambdaHandler.test_internal_tracking_fields_not_leaked_in_api_responses) ... ok
+test_override_publishes_sns_only_for_approved_non_blocked_decision (test_handler.TestLambdaHandler.test_override_publishes_sns_only_for_approved_non_blocked_decision) ... ok
+test_s3_snapshot_failure_returns_warning_without_losing_record (test_handler.TestLambdaHandler.test_s3_snapshot_failure_returns_warning_without_losing_record) ... ok
+test_same_override_id_allowed_across_different_decisions (test_handler.TestLambdaHandler.test_same_override_id_allowed_across_different_decisions) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.046s
+
+OK
