@@ -1,0 +1,150 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: FogGuard AI - Auditable Winter Corridor & Connection-Risk Copilot
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 256
+    CodeUri: .
+    Environment:
+      Variables:
+        POLICY_PATH: /var/task/config/autofire_policy.json
+        DECISIONS_TABLE_NAME: !Ref DecisionsTable
+        # Keep aligned with FogGuardApi CorsConfiguration.AllowOrigins (update both for non-localhost deploys).
+        CORS_ALLOW_ORIGIN: http://localhost:5173,http://127.0.0.1:5173
+
+Resources:
+  DecisionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: idempotency_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: idempotency_key
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  ReplayBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  DispatchAlertsTopic:
+    Type: AWS::SNS::Topic
+
+  FogGuardApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - http://localhost:5173
+          - http://127.0.0.1:5173
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+        MaxAge: 600
+
+  # Least-privilege: NO sns:Publish permission on POST /decisions.
+  DecisionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handler.decisions_handler
+      Environment:
+        Variables:
+          REPLAY_BUCKET_NAME: !Ref ReplayBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt DecisionsTable.Arn
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub "${ReplayBucket.Arn}/raw-payloads/*"
+      Events:
+        CreateDecision:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogGuardApi
+            Path: /decisions
+            Method: POST
+
+  # Least-privilege: read-only dynamodb:GetItem for GET /decisions/{idempotency_key}.
+  GetDecisionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handler.get_decision_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt DecisionsTable.Arn
+      Events:
+        GetDecision:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogGuardApi
+            Path: /decisions/{idempotency_key}
+            Method: GET
+
+  # Least-privilege: NO s3:PutObject or dynamodb:DeleteItem; SNS publish scoped to DispatchAlertsTopic.
+  OverridesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.handler.overrides_handler
+      Environment:
+        Variables:
+          DISPATCH_ALERTS_TOPIC_ARN: !Ref DispatchAlertsTopic
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt DecisionsTable.Arn
+            - Effect: Allow
+              Action:
+                - sns:Publish
+              Resource: !Ref DispatchAlertsTopic
+      Events:
+        CreateOverride:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FogGuardApi
+            Path: /overrides
+            Method: POST
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for FogGuard AI HTTP API
+    Value: !Sub "https://${FogGuardApi}.execute-api.${AWS::Region}.amazonaws.com"
+  DecisionsTableName:
+    Value: !Ref DecisionsTable
+  ReplayBucketName:
+    Value: !Ref ReplayBucket
+  DispatchAlertsTopicArn:
+    Value: !Ref DispatchAlertsTopic
