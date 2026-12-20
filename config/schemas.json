@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FogGuard AI Step 2 Schemas",
+  "policy_version": "1.1.0",
+  "$defs": {
+    "Action": {
+      "type": "string",
+      "enum": [
+        "advisory_alert",
+        "corridor_status_update",
+        "sns_broadcast",
+        "clear_warning",
+        "downgrade_red_warning"
+      ]
+    },
+    "GateOutcome": {
+      "type": "string",
+      "enum": [
+        "BLOCK_AI",
+        "GATE_REVIEW",
+        "AUTO_FIRE"
+      ]
+    },
+    "SeverityLevel": {
+      "type": "string",
+      "enum": [
+        "GREEN",
+        "AMBER",
+        "RED"
+      ]
+    },
+    "Report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id",
+        "corridor_id",
+        "source_id",
+        "report_age_seconds",
+        "severity",
+        "visibility_meters",
+        "timestamp"
+      ],
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "corridor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "report_age_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "severity": {
+          "$ref": "#/$defs/SeverityLevel"
+        },
+        "visibility_meters": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "CorridorState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "corridor_id",
+        "active_severity",
+        "active_red_warning",
+        "agreeing_sources",
+        "source_conflict_detected",
+        "report_age_seconds",
+        "latest_reports",
+        "timestamp"
+      ],
+      "properties": {
+        "corridor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "active_severity": {
+          "$ref": "#/$defs/SeverityLevel"
+        },
+        "active_red_warning": {
+          "type": "boolean"
+        },
+        "agreeing_sources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source_conflict_detected": {
+          "type": "boolean"
+        },
+        "report_age_seconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latest_reports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Report"
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "OverrideEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_id",
+        "previous_outcome",
+        "new_outcome",
+        "reason",
+        "timestamp"
+      ],
+      "properties": {
+        "actor_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "previous_outcome": {
+          "$ref": "#/$defs/GateOutcome"
+        },
+        "new_outcome": {
+          "$ref": "#/$defs/GateOutcome"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "ModelCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anchor_action",
+        "check_action",
+        "agreement"
+      ],
+      "properties": {
+        "anchor_action": {
+          "$ref": "#/$defs/Action"
+        },
+        "check_action": {
+          "$ref": "#/$defs/Action"
+        },
+        "agreement": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DecisionRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "inputs",
+        "policy_version",
+        "gate_outcome",
+        "override_history",
+        "timestamp"
+      ],
+      "properties": {
+        "decision_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action",
+            "corridor_state"
+          ],
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/Action"
+            },
+            "llm_requested_action": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/Action"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "corridor_state": {
+              "$ref": "#/$defs/CorridorState"
+            }
+          }
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gate_outcome": {
+          "$ref": "#/$defs/GateOutcome"
+        },
+        "model_check": {
+          "$ref": "#/$defs/ModelCheck"
+        },
+        "trigger_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "override_history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OverrideEntry"
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

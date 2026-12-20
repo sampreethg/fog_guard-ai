@@ -1,0 +1,93 @@
+{
+  "policy_version": "1.1.0",
+  "description": "Deterministic FogGuard AI gate policy enforced outside the LLM prompt.",
+  "eval_order": [
+    "BLOCK_AI",
+    "GATE_REVIEW",
+    "AUTO_FIRE"
+  ],
+  "actions": {
+    "enum": [
+      "advisory_alert",
+      "corridor_status_update",
+      "sns_broadcast",
+      "clear_warning",
+      "downgrade_red_warning"
+    ],
+    "auto_fire_allowed": [
+      "advisory_alert",
+      "corridor_status_update"
+    ],
+    "human_review_required": [
+      "sns_broadcast",
+      "clear_warning",
+      "downgrade_red_warning"
+    ],
+    "llm_forbidden": [
+      "sns_broadcast",
+      "clear_warning",
+      "downgrade_red_warning"
+    ]
+  },
+  "freshness_ttl_seconds": 900,
+  "conflict_quorum": {
+    "min_agreeing_sources": 2,
+    "block_on_conflict": true,
+    "allow_single_source_amber_advisory": false
+  },
+  "outcomes": {
+    "BLOCK_AI": {
+      "priority": 1,
+      "allow_llm_auto_sns": false,
+      "trigger_conditions": [
+        "missing_policy_version",
+        "missing_or_invalid_inputs",
+        "unknown_action",
+        "llm_requested_action in actions.llm_forbidden"
+      ],
+      "requirements": {
+        "halt_execution": true,
+        "human_escalation_required": true
+      }
+    },
+    "GATE_REVIEW": {
+      "priority": 2,
+      "allow_llm_auto_sns": false,
+      "trigger_conditions": [
+        "report_age_seconds > 900",
+        "source_conflict_detected",
+        "agreeing_sources < conflict_quorum.min_agreeing_sources",
+        "action in actions.human_review_required"
+      ],
+      "requirements": {
+        "human_approval_required": true,
+        "override_history_required": true
+      }
+    },
+    "AUTO_FIRE": {
+      "priority": 3,
+      "allow_llm_auto_sns": false,
+      "allowed_actions": [
+        "advisory_alert",
+        "corridor_status_update"
+      ],
+      "requirements": {
+        "max_report_age_seconds": 900,
+        "require_quorum": true,
+        "min_agreeing_sources": 2,
+        "no_source_conflict": true,
+        "human_approval_required": false
+      }
+    }
+  },
+  "replay_record": {
+    "immutable": true,
+    "required_fields": [
+      "inputs",
+      "policy_version",
+      "gate_outcome",
+      "override_history",
+      "timestamp"
+    ]
+  }
+}

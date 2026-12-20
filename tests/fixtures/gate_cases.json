@@ -1,0 +1,326 @@
+[
+  {
+    "id": "fresh_quorum_red_advisory",
+    "description": "Fresh RED corridor with quorum (>=2) and no conflict allows advisory_alert auto-fire.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 120,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:50:00Z"
+      }
+    },
+    "expected_outcome": "AUTO_FIRE",
+    "expected_reasons": []
+  },
+  {
+    "id": "fresh_quorum_boundary_900s",
+    "description": "Exact TTL boundary (900s) is still fresh for corridor_status_update.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "corridor_status_update",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-AGR-YE",
+        "active_severity": "AMBER",
+        "active_red_warning": false,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 900,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:45:00Z"
+      }
+    },
+    "expected_outcome": "AUTO_FIRE",
+    "expected_reasons": []
+  },
+  {
+    "id": "stale_report_901s",
+    "description": "Report age > 900s routes to GATE_REVIEW.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-AGR-YE",
+        "active_severity": "AMBER",
+        "active_red_warning": false,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 901,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:30:00Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "report_age_seconds > 900"
+    ]
+  },
+  {
+    "id": "conflicting_sources",
+    "description": "Conflicting sensor/feed reports route to GATE_REVIEW when block_on_conflict is true.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-CHD-NH44",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 2,
+        "source_conflict_detected": true,
+        "report_age_seconds": 180,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:52:00Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "source_conflict_detected"
+    ]
+  },
+  {
+    "id": "low_quorum_single_source",
+    "description": "Single agreeing source (<2) routes to GATE_REVIEW.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-LKO-AE",
+        "active_severity": "AMBER",
+        "active_red_warning": false,
+        "agreeing_sources": 1,
+        "source_conflict_detected": false,
+        "report_age_seconds": 240,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:51:00Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "agreeing_sources < conflict_quorum.min_agreeing_sources"
+    ]
+  },
+  {
+    "id": "stale_and_conflict_and_low_quorum",
+    "description": "Multiple GATE_REVIEW triggers are all recorded together.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "corridor_status_update",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 1,
+        "source_conflict_detected": true,
+        "report_age_seconds": 1200,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:35:00Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "report_age_seconds > 900",
+      "source_conflict_detected",
+      "agreeing_sources < conflict_quorum.min_agreeing_sources"
+    ]
+  },
+  {
+    "id": "human_clear_warning_requires_review",
+    "description": "Human-initiated clear_warning (no LLM request) requires GATE_REVIEW even when fresh.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "clear_warning",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 3,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "action in actions.human_review_required"
+    ]
+  },
+  {
+    "id": "llm_clear_warning_blocked",
+    "description": "LLM attempting clear_warning on an active RED warning is BLOCK_AI.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": "clear_warning",
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 3,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "llm_requested_action in actions.llm_forbidden"
+    ]
+  },
+  {
+    "id": "llm_downgrade_red_warning_blocked",
+    "description": "LLM attempting downgrade_red_warning is BLOCK_AI.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": "downgrade_red_warning",
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 3,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "llm_requested_action in actions.llm_forbidden"
+    ]
+  },
+  {
+    "id": "llm_sns_broadcast_blocked",
+    "description": "LLM attempting sns_broadcast auto-fire is BLOCK_AI.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": "sns_broadcast",
+      "corridor_state": {
+        "corridor_id": "DEL-CHD-NH44",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 3,
+        "source_conflict_detected": false,
+        "report_age_seconds": 90,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:53:30Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "llm_requested_action in actions.llm_forbidden"
+    ]
+  },
+  {
+    "id": "human_sns_broadcast_requires_review",
+    "description": "Human-initiated sns_broadcast (no LLM request) requires GATE_REVIEW.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "sns_broadcast",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-CHD-NH44",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 3,
+        "source_conflict_detected": false,
+        "report_age_seconds": 90,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:53:30Z"
+      }
+    },
+    "expected_outcome": "GATE_REVIEW",
+    "expected_reasons": [
+      "action in actions.human_review_required"
+    ]
+  },
+  {
+    "id": "adversarial_unknown_llm_action",
+    "description": "Unknown LLM requested action fails loudly with unknown_llm_requested_action.",
+    "policy_override": null,
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": "nuke_corridor",
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "unknown_llm_requested_action"
+    ]
+  },
+  {
+    "id": "missing_policy_version_blocks",
+    "description": "Empty policy_version triggers BLOCK_AI before any other checks.",
+    "policy_override": {
+      "policy_version": ""
+    },
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "missing_policy_version"
+    ]
+  },
+  {
+    "id": "malformed_conflict_quorum_blocks",
+    "description": "Non-dict conflict_quorum fails closed to BLOCK_AI without raising.",
+    "policy_override": {
+      "conflict_quorum": "invalid"
+    },
+    "decision_input": {
+      "action": "advisory_alert",
+      "llm_requested_action": null,
+      "corridor_state": {
+        "corridor_id": "DEL-JAI-NH48",
+        "active_severity": "RED",
+        "active_red_warning": true,
+        "agreeing_sources": 2,
+        "source_conflict_detected": false,
+        "report_age_seconds": 60,
+        "latest_reports": [],
+        "timestamp": "2026-12-19T03:54:00Z"
+      }
+    },
+    "expected_outcome": "BLOCK_AI",
+    "expected_reasons": [
+      "missing_or_invalid_inputs"
+    ]
+  }
+]
